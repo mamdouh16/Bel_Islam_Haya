@@ -203,14 +203,49 @@ function initDailyHadiths() {
     copyHadithBtn.addEventListener('click', () => {
       const shareText = `${currentHadith.text}
 [${currentHadith.source} - رقم ${currentHadith.number}] - منصة بالإسلام حياة`;
-      navigator.clipboard.writeText(shareText).then(() => {
+      const showCopiedFeedback = () => {
         const orig = copyHadithBtn.textContent;
         copyHadithBtn.textContent = '✓ تم نسخ الحديث';
         setTimeout(() => { copyHadithBtn.textContent = orig; }, 2000);
-      });
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareText).then(showCopiedFeedback).catch(() => {
+          fallbackCopyText(shareText, showCopiedFeedback);
+        });
+      } else {
+        fallbackCopyText(shareText, showCopiedFeedback);
+      }
     });
   }
 }
+
+function fallbackCopyText(text, onSuccess) {
+  try {
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(temp);
+    if (ok && onSuccess) onSuccess();
+  } catch (e) {}
+}
+
+window.normalizeArabicSearch = function(str) {
+  if (!str) return '';
+  return str
+    .replace(/[ً-ٰٟۖ-ۭـ]/g, '')
+    .replace(/[إأآٱٲٳ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+};
 
 /* =========================================================
    2. المصحف الصوتي وتقليب الصفحات ما بين السور ووضع ملء الشاشة
@@ -481,7 +516,7 @@ function initQuranReader() {
     return offset + ayahNum1Based;
   }
 
-  // مؤقت الانتظار 2.5 ثانية بين كل آية والتي تليها
+  // مؤقت الانتظار 0.5 ثانية بين كل آية والتي تليها
   const AYAH_PAUSE_SECONDS = 0.5;
   let pauseTimer = null;
   let countdownInterval = null;
@@ -510,7 +545,7 @@ function initQuranReader() {
     return num.toString().padStart(3, '0');
   }
 
-  // بناء روابط الصوت الثلاثية لكل آية لضمان عمل جميع الشيوخ بدون انقطاع
+  // بناء روابط الصوت متعددة المصادر لكل آية لضمان عمل جميع الشيوخ بدون انقطاع
   function getCandidateUrlsForAyah(surahNum, ayahIdx0Based) {
     const ayahNum1Based = ayahIdx0Based + 1;
     const globalNum = getGlobalAyahNumber(surahNum, ayahNum1Based);
@@ -518,25 +553,32 @@ function initQuranReader() {
     const reciterObj = recitersList.find(r => r.id === reciterCode) || recitersList[0];
 
     const urls = [];
-    // المصدر 1: الرابط المباشر من API التلاوة إن توفر
-    if (currentAyahAudioUrls[ayahIdx0Based]) {
-      urls.push(currentAyahAudioUrls[ayahIdx0Based]);
+    const seen = new Set();
+    const pushCandidate = (url, isFullSurah = false) => {
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        urls.push({ url, isFullSurah });
+      }
+    };
+
+    // المصدر 1: الرابط المباشر من API التلاوة إن توفر للقارئ
+    if (reciterObj.edition && currentAyahAudioUrls[ayahIdx0Based]) {
+      pushCandidate(currentAyahAudioUrls[ayahIdx0Based], false);
     }
     // المصدر 2: شبكة Islamic Network CDN السريعة والمستقرة
-    const edition = reciterObj.edition || "ar.alafasy";
-    const cdn128 = `https://cdn.islamic.network/quran/audio/128/${edition}/${globalNum}.mp3`;
-    const cdn64 = `https://cdn.islamic.network/quran/audio/64/${edition}/${globalNum}.mp3`;
-    if (!urls.includes(cdn128)) urls.push(cdn128);
-    if (!urls.includes(cdn64)) urls.push(cdn64);
+    if (reciterObj.edition) {
+      pushCandidate(`https://cdn.islamic.network/quran/audio/128/${reciterObj.edition}/${globalNum}.mp3`, false);
+      pushCandidate(`https://cdn.islamic.network/quran/audio/64/${reciterObj.edition}/${globalNum}.mp3`, false);
+    }
 
     // المصدر 3: خادم EveryAyah الاحتياطي
     if (reciterObj.ayahFolder) {
-      urls.push(`https://everyayah.com/data/${reciterObj.ayahFolder}/${padZero(surahNum)}${padZero(ayahNum1Based)}.mp3`);
+      pushCandidate(`https://everyayah.com/data/${reciterObj.ayahFolder}/${padZero(surahNum)}${padZero(ayahNum1Based)}.mp3`, false);
     }
 
-    // المصدر 4: ملف السورة الكاملة من MP3Quran كخيار أخير
+    // المصدر 4: ملف السورة الكاملة من MP3Quran
     if (reciterObj.server) {
-      urls.push(`${reciterObj.server}${padZero(surahNum)}.mp3`);
+      pushCandidate(`${reciterObj.server}${padZero(surahNum)}.mp3`, true);
     }
 
     return urls;
@@ -691,9 +733,12 @@ function initQuranReader() {
     saveReadingBookmark(ayahIdx0Based, false);
 
     const candidates = getCandidateUrlsForAyah(currentSurahNumber, ayahIdx0Based);
-    audio.src = candidates[0];
-    if (autoPlay) {
-      audio.play().catch(() => {});
+    if (candidates.length > 0) {
+      isFullSurahFallbackMode = candidates[0].isFullSurah;
+      audio.src = candidates[0].url;
+      if (autoPlay) {
+        audio.play().catch(() => {});
+      }
     }
   }
 
@@ -702,12 +747,9 @@ function initQuranReader() {
     const candidates = getCandidateUrlsForAyah(currentSurahNumber, currentActiveAyahIndex);
     audioFallbackStage += 1;
     if (audioFallbackStage < candidates.length) {
-      const nextUrl = candidates[audioFallbackStage];
-      // إذا وصلنا للخيار الأخير (ملف السورة الكاملة MP3Quran)
-      if (audioFallbackStage === candidates.length - 1) {
-        isFullSurahFallbackMode = true;
-      }
-      audio.src = nextUrl;
+      const nextCandidate = candidates[audioFallbackStage];
+      isFullSurahFallbackMode = nextCandidate.isFullSurah;
+      audio.src = nextCandidate.url;
       audio.play().catch(() => {});
     }
   });
@@ -755,7 +797,7 @@ function initQuranReader() {
     const reciterCode = reciterSelect.value;
     localStorage.setItem('selectedReciter', reciterCode);
     const reciterObj = recitersList.find(r => r.id === reciterCode) || recitersList[0];
-    const edition = reciterObj.edition || "ar.alafasy";
+    const textEdition = reciterObj.edition || "quran-simple";
 
     currentActiveAyahIndex = 0;
     playingNowInfo.innerHTML = `
@@ -765,21 +807,24 @@ function initQuranReader() {
 
     // تعيين رابط الصوت الموثوق فوراً قبل اكتمال جلب النص
     const initialCandidates = getCandidateUrlsForAyah(currentSurahNumber, 0);
-    audio.src = initialCandidates[0];
-    if (autoPlay) {
-      audio.play().catch(() => {});
+    if (initialCandidates.length > 0) {
+      isFullSurahFallbackMode = initialCandidates[0].isFullSurah;
+      audio.src = initialCandidates[0].url;
+      if (autoPlay) {
+        audio.play().catch(() => {});
+      }
     }
 
     ayahsContainer.innerHTML = '<p style="text-align: center; color: #777;">جاري فتح صفحات السورة الكريمة...</p>';
     
     // جلب نص السورة مع روابط صوت الآيات الموثقة من AlQuran Cloud API
-    fetch(`https://api.alquran.cloud/v1/surah/${currentSurahNumber}/${edition}`)
+    fetch(`https://api.alquran.cloud/v1/surah/${currentSurahNumber}/${textEdition}`)
       .then(res => res.json())
       .then(data => {
         if (data.code === 200 && data.data && data.data.ayahs) {
           loadedAyahsRaw = data.data.ayahs;
           totalAyahsCount = data.data.ayahs.length;
-          currentAyahAudioUrls = data.data.ayahs.map(a => a.audio || null);
+          currentAyahAudioUrls = reciterObj.edition ? data.data.ayahs.map(a => a.audio || null) : [];
           surahPages = paginateAyahs(data.data.ayahs, currentSurahNumber);
 
           let targetPage = startAtLastPage ? surahPages.length - 1 : 0;
@@ -797,28 +842,44 @@ function initQuranReader() {
           `;
 
           const updatedCandidates = getCandidateUrlsForAyah(currentSurahNumber, currentActiveAyahIndex);
-          if (audio.paused && !autoPlay) {
-            audio.src = updatedCandidates[0];
+          if (audio.paused && !autoPlay && updatedCandidates.length > 0) {
+            isFullSurahFallbackMode = updatedCandidates[0].isFullSurah;
+            audio.src = updatedCandidates[0].url;
           }
           renderBookPage(targetPage, flipDir);
         } else {
           // محاولة احتياطية لجلب النص فقط
-          fetchSimpleTextFallback(surahData, startAtLastPage, flipDir);
+          fetchSimpleTextFallback(surahData, startAtLastPage, flipDir, targetAyah0Based);
         }
       })
       .catch(() => {
-        fetchSimpleTextFallback(surahData, startAtLastPage, flipDir);
+        fetchSimpleTextFallback(surahData, startAtLastPage, flipDir, targetAyah0Based);
       });
   }
 
-  function fetchSimpleTextFallback(surahData, startAtLastPage, flipDir) {
+  function fetchSimpleTextFallback(surahData, startAtLastPage, flipDir, targetAyah0Based = null) {
     fetch(`https://api.alquran.cloud/v1/surah/${currentSurahNumber}/quran-simple`)
       .then(res => res.json())
       .then(data => {
         if (data.code === 200 && data.data && data.data.ayahs) {
+          loadedAyahsRaw = data.data.ayahs;
           totalAyahsCount = data.data.ayahs.length;
           surahPages = paginateAyahs(data.data.ayahs, currentSurahNumber);
-          const targetPage = startAtLastPage ? surahPages.length - 1 : 0;
+          let targetPage = startAtLastPage ? surahPages.length - 1 : 0;
+          if (targetAyah0Based !== null && targetAyah0Based >= 0 && targetAyah0Based < totalAyahsCount) {
+            currentActiveAyahIndex = targetAyah0Based;
+            const foundPage = surahPages.findIndex(p => p.some(item => item.globalIndex === targetAyah0Based));
+            if (foundPage !== -1) targetPage = foundPage;
+          }
+          playingNowInfo.innerHTML = `
+            <span class="equalizer" id="audio-eq"><span></span><span></span><span></span><span></span></span>
+            تلاوة سورة ${surahData.name} • الآية (${currentActiveAyahIndex + 1} من ${totalAyahsCount}) — ${reciterSelect.options[reciterSelect.selectedIndex].text}
+          `;
+          const updatedCandidates = getCandidateUrlsForAyah(currentSurahNumber, currentActiveAyahIndex);
+          if (audio.paused && updatedCandidates.length > 0) {
+            isFullSurahFallbackMode = updatedCandidates[0].isFullSurah;
+            audio.src = updatedCandidates[0].url;
+          }
           renderBookPage(targetPage, flipDir);
         } else {
           showFallbackText(surahData);
@@ -946,18 +1007,19 @@ function initQuranReader() {
     localStorage.setItem('selectedReciter', reciterSelect.value);
     // تحديث روابط الصوت للقارئ الجديد ثم تشغيل الآية الحالية فوراً
     const reciterObj = recitersList.find(r => r.id === reciterSelect.value) || recitersList[0];
-    const edition = reciterObj.edition || "ar.alafasy";
     currentAyahAudioUrls = [];
     playSpecificAyah(currentActiveAyahIndex, wasPlaying);
 
-    fetch(`https://api.alquran.cloud/v1/surah/${currentSurahNumber}/${edition}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.code === 200 && data.data && data.data.ayahs) {
-          currentAyahAudioUrls = data.data.ayahs.map(a => a.audio || null);
-        }
-      })
-      .catch(() => {});
+    if (reciterObj.edition) {
+      fetch(`https://api.alquran.cloud/v1/surah/${currentSurahNumber}/${reciterObj.edition}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.code === 200 && data.data && data.data.ayahs) {
+            currentAyahAudioUrls = data.data.ayahs.map(a => a.audio || null);
+          }
+        })
+        .catch(() => {});
+    }
   });
 
   audio.addEventListener('play', () => {
@@ -973,7 +1035,7 @@ function initQuranReader() {
     if (eq) eq.classList.remove('playing');
   });
 
-  // عند انتهاء الآية الحالية: ينتظر القارئ 5 ثوانٍ مع عد تنازلي واضح ثم ينتقل للآية التالية!
+  // عند انتهاء الآية الحالية: ينتظر القارئ 0.5 ثانية مع عد تنازلي ثم ينتقل للآية التالية!
   audio.addEventListener('ended', () => {
     const eq = document.getElementById('audio-eq');
     if (eq) eq.classList.remove('playing');

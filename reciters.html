@@ -65,6 +65,11 @@
       recitersGrid.innerHTML = '';
       recitersCounter.textContent = `${list.length} قارئ`;
 
+      if (list.length === 0) {
+        recitersGrid.innerHTML = `<div class="empty-state-message">لا يوجد قارئ مطابق لبحثك في هذا التصنيف. جرّب تغيير كلمة البحث أو اختيار "جميع القراء".</div>`;
+        return;
+      }
+
       list.forEach(r => {
         const card = document.createElement('div');
         card.className = 'card';
@@ -86,11 +91,12 @@
     }
 
     function filterReciters() {
-      const q = searchReciterInput.value.trim().toLowerCase();
+      const normFn = window.normalizeArabicSearch || (v => (v || '').trim().toLowerCase());
+      const q = normFn(searchReciterInput.value);
       const filtered = ALL_RECITERS.filter(r => {
-        const matchesSearch = r.name.toLowerCase().includes(q) ||
-                              r.country.toLowerCase().includes(q) ||
-                              r.style.toLowerCase().includes(q);
+        const matchesSearch = normFn(r.name).includes(q) ||
+                              normFn(r.country).includes(q) ||
+                              normFn(r.style).includes(q);
         const matchesCat = activeCategory === 'all' ||
                            r.style.includes(activeCategory) ||
                            r.country.includes(activeCategory);

@@ -395,6 +395,7 @@ header {
   font-family: inherit;
   font-size: 0.98rem;
   background-color: #fff;
+  max-width: 100%;
   transition: border-color 0.25s ease;
 }
 
@@ -517,16 +518,22 @@ header {
   position: relative;
   background: #FFFDF8;
   border: 2px solid #D8C7A3;
-  border-right: 14px solid var(--primary-color);
-  border-radius: 12px 4px 4px 12px;
+  border-right: 16px solid var(--primary-color);
+  border-radius: 14px 4px 4px 14px;
   box-shadow: 
-    -8px 10px 25px rgba(27, 77, 62, 0.12),
-    inset 12px 0 24px rgba(197, 160, 89, 0.14),
-    inset -4px 0 8px rgba(0, 0, 0, 0.04);
-  padding: 2.2rem 2.5rem;
+    -10px 14px 30px rgba(27, 77, 62, 0.14),
+    -3px 0 0 #EDE5D4,
+    -6px 0 0 #E2D7C1,
+    -9px 0 0 #D6C9B0,
+    inset 14px 0 28px rgba(197, 160, 89, 0.16),
+    inset -4px 0 10px rgba(0, 0, 0, 0.04);
+  padding: 2.3rem 2.6rem;
   transform-style: preserve-3d;
   transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.55s ease;
   overflow: hidden;
+  touch-action: pan-y; /* السماح بالتمرير العمودي والتقاط السحب الأفقي بسلاسة */
+  user-select: text;
+  cursor: pointer;
 }
 
 .mushaf-spine {
@@ -582,6 +589,11 @@ header {
   padding: 4px 6px;
   border-radius: 6px;
   transition: all 0.35s ease;
+  cursor: pointer;
+}
+
+.ayah-span:hover {
+  background-color: rgba(197, 160, 89, 0.14);
 }
 
 .ayah-span.active {
@@ -834,24 +846,6 @@ footer {
    تطوير تقليب الصفحات الورقية الواقعية (3D Realistic Leaf Turn)
    ========================================================= */
 
-.mushaf-book {
-  position: relative;
-  background: #FFFDF8;
-  border: 2px solid #D8C7A3;
-  border-right: 16px solid var(--primary-color);
-  border-radius: 14px 4px 4px 14px;
-  box-shadow: 
-    -10px 14px 30px rgba(27, 77, 62, 0.14),
-    -3px 0 0 #EDE5D4,
-    -6px 0 0 #E2D7C1,
-    -9px 0 0 #D6C9B0,
-    inset 14px 0 28px rgba(197, 160, 89, 0.16),
-    inset -4px 0 10px rgba(0, 0, 0, 0.04);
-  padding: 2.3rem 2.6rem;
-  transform-style: preserve-3d;
-  overflow: hidden;
-}
-
 /* طبقة الورقة المتحركة التي تنطوي فعلياً فوق الصفحة */
 .turning-leaf {
   position: absolute;
@@ -936,12 +930,6 @@ footer {
 /* =========================================================
    دعم اللمس والسحب والنقر على حواف الصفحة لتقليب المصحف
    ========================================================= */
-.mushaf-book {
-  touch-action: pan-y; /* السماح بالتمرير العمودي والتقاط السحب الأفقي بسلاسة */
-  user-select: text;
-  cursor: pointer;
-}
-
 .mushaf-edge-hint {
   position: absolute;
   top: 50%;
@@ -1000,13 +988,6 @@ footer {
   50% { transform: scale(1.04); }
 }
 
-.ayah-span {
-  cursor: pointer;
-}
-.ayah-span:hover {
-  background-color: rgba(197, 160, 89, 0.14);
-}
-
 
 /* =========================================================
    بطاقة متابعة القراءة في الرئيسية + علامة التوقف في المصحف
@@ -1028,7 +1009,7 @@ footer {
 
 .resume-banner-info {
   flex: 1;
-  min-width: 240px;
+  min-width: 0;
 }
 
 .resume-badge {
@@ -1057,7 +1038,7 @@ footer {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 650px;
+  max-width: 100%;
 }
 
 .resume-actions {
@@ -1274,4 +1255,129 @@ footer {
 
 .mistakes-summary-list li {
   margin-bottom: 0.3rem;
+}
+
+.empty-state-message {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2.2rem 1.2rem;
+  background: #FFFDF8;
+  border: 1.5px dashed var(--secondary-color);
+  border-radius: 12px;
+  color: #555;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+/* =========================================================
+   التجاوب مع الشاشات المتوسطة والصغيرة (Tablet & Mobile)
+   ========================================================= */
+@media (max-width: 768px) {
+  header {
+    padding: 0.8rem 1rem;
+  }
+
+  .navbar {
+    justify-content: center;
+  }
+
+  .nav-links {
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .nav-links a {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.9rem;
+  }
+
+  .hero {
+    padding: 2.2rem 1.1rem;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
+
+  .hadith-section {
+    padding: 1.3rem 1.1rem;
+  }
+
+  .hadith-body {
+    font-size: 1.28rem;
+    line-height: 1.95;
+  }
+
+  .quran-box {
+    padding: 1.25rem;
+  }
+
+  .quran-selector-bar > div,
+  .select-control {
+    width: 100%;
+  }
+
+  .mushaf-book {
+    padding: 1.5rem 1.3rem;
+    border-right-width: 10px;
+  }
+
+  .mushaf-edge-hint.right {
+    right: 8px;
+  }
+
+  .quran-box.mushaf-fullscreen {
+    padding: 1rem !important;
+  }
+
+  .page-turn-controls {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .page-nav-group {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    margin: 1.2rem auto;
+    padding: 0 0.75rem;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
+  }
+
+  .hero p {
+    font-size: 0.98rem;
+  }
+
+  .quran-box {
+    padding: 1rem 0.85rem;
+  }
+
+  .mushaf-book {
+    padding: 1.2rem 1rem;
+    border-right-width: 8px;
+  }
+
+  .quran-text {
+    line-height: 2.4;
+  }
+
+  .resume-banner {
+    padding: 1.1rem;
+  }
+
+  .resume-actions {
+    width: 100%;
+  }
+
+  .resume-go-btn {
+    flex: 1;
+    text-align: center;
+  }
 }

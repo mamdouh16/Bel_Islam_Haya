@@ -65,7 +65,7 @@ const ALL_RECITERS = [
     name: "الشيخ سعد الغامدي",
     style: "مرتل • تلاوة ميسرة",
     country: "السعودية",
-    edition: "ar.saoodshuraym",
+    edition: null,
     ayahFolder: "Ghamadi_40kbps",
     server: "https://server7.mp3quran.net/s_gmd/",
     bio: "قراءة متقنة وواضحة جداً ومناسبة للمراجعة السريعة والاستماع اليومي."
@@ -135,7 +135,7 @@ const ALL_RECITERS = [
     name: "الشيخ عبد الله عواد الجهني",
     style: "مرتل • إمام الحرم المكي",
     country: "السعودية",
-    edition: "ar.abdullahbasfar",
+    edition: null,
     ayahFolder: "Abdullaah_3awwaad_Al-Juhaynee_128kbps",
     server: "https://server13.mp3quran.net/jhn/",
     bio: "تلاوة متزنة وأداء متقن لأحكام التجويد بصوت حرمي أصيل."
@@ -225,8 +225,8 @@ const ALL_RECITERS = [
     name: "الشيخ محمد اللحيدان",
     style: "مرتل • أداء حجازي",
     country: "السعودية",
-    edition: "ar.muhammadayyoub",
-    ayahFolder: "Muhsin_Al_Qasim_192kbps",
+    edition: null,
+    ayahFolder: null,
     server: "https://server8.mp3quran.net/lhdan/",
     bio: "أسلوب متفرد في الترتيل يجمع بين الخشوع والقوة."
   },
@@ -235,8 +235,9 @@ const ALL_RECITERS = [
     name: "الشيخ خالد الجليل",
     style: "مرتل • تلاوة خاشعة",
     country: "السعودية",
-    edition: "ar.alafasy",
-    ayahFolder: "Khalid_Abdullah_al-Qahtanee_192kbps",
+    edition: null,
+    ayahFolder: null,
+    server: "https://server10.mp3quran.net/jleel/",
     bio: "صوت شجي ومؤثر يحظى بانتشار واسع بين محبي التلاوات الخاشعة."
   }
 ];

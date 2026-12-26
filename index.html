@@ -95,6 +95,10 @@
     function renderSurahs(list) {
       grid.innerHTML = '';
       counter.textContent = `${list.length} سورة`;
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="empty-state-message">لم يتم العثور على سورة مطابقة لبحثك. جرّب كتابة اسم آخر أو رقم السورة (1–114).</div>`;
+        return;
+      }
       list.forEach(s => {
         const card = document.createElement('div');
         card.className = 'card';
@@ -117,9 +121,10 @@
     renderSurahs(ALL_SURAHS);
 
     searchInput.addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
+      const normFn = window.normalizeArabicSearch || (v => (v || '').trim().toLowerCase());
+      const q = normFn(e.target.value).replace(/^سوره\s+/, '');
       const filtered = ALL_SURAHS.filter(s => 
-        s.name.includes(q) || 
+        normFn(s.name).includes(q) || 
         s.number.toString() === q || 
         s.englishName.toLowerCase().includes(q)
       );
